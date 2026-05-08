@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Bridge</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-hover: #1f2f50;
+            --text: #e0e0e0;
+            --text-dim: #8892a4;
+            --accent: #7c3aed;
+            --green: #22c55e;
+            --yellow: #eab308;
+            --red: #ef4444;
+            --blue: #3b82f6;
+            --border: rgba(255,255,255,0.06);
+            --radius: 10px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 16px;
+            -webkit-user-select: none;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        /* Arrow pointer at top center */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 8px;
+            background: var(--bg);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header .logo {
+            font-size: 20px;
+        }
+
+        .header h1 {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .header .version {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-left: auto;
+        }
+
+        .section {
+            margin-bottom: 14px;
+        }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+        .dot.yellow { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+        .dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+        .dot.blue { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+
+        .window-list {
+            padding-left: 26px;
+        }
+
+        .window-item {
+            font-size: 12px;
+            color: var(--text-dim);
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .window-item::before {
+            content: '›';
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .tunnel-url {
+            font-size: 11px;
+            color: var(--blue);
+            word-break: break-all;
+            padding-left: 16px;
+            margin-top: 2px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn {
+            flex: 1;
+            padding: 8px 0;
+            border: none;
+            border-radius: var(--radius);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .btn:active { transform: scale(0.96); }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+        .btn-primary:hover { background: #6d28d9; }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-dim);
+        }
+        .btn-secondary:hover { background: var(--bg-hover); color: var(--text); }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+        }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+
+        .loading {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        .loading .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            border-radius: var(--radius);
+            margin-top: 8px;
+        }
+
+        .qr-container canvas {
+            image-rendering: pixelated;
+        }
+
+        .qr-hint {
+            font-size: 10px;
+            color: #666;
+            margin-top: 8px;
+            text-align: center;
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <span class="logo">⚡</span>
+    <h1>Antigravity Bridge</h1>
+    <span class="version">v0.1.0</span>
+</div>
+
+<div id="loading-state" class="loading">
+    <div class="spinner"></div>
+    <div>Starting bridge...</div>
+</div>
+
+<div id="status-content" style="display:none;">
+    <div class="section">
+        <div class="section-label">IDE</div>
+        <div class="status-row" id="ide-status">
+            <span class="dot" id="ide-dot"></span>
+            <span id="ide-text">Checking...</span>
+        </div>
+        <div class="window-list" id="window-list"></div>
+    </div>
+
+    <div class="section">
+        <div class="section-label">Mobile Device</div>
+        <div class="status-row" id="mobile-status">
+            <span class="dot" id="mobile-dot"></span>
+            <span id="mobile-text">Checking...</span>
+        </div>
+        <div id="qr-section" style="display:none;">
+            <div class="qr-container">
+                <canvas id="qr-canvas" width="200" height="200"></canvas>
+                <div class="qr-hint">Scan with your iPhone camera to pair</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-label">Tunnel</div>
+        <div class="status-row" id="tunnel-status">
+            <span class="dot" id="tunnel-dot"></span>
+            <span id="tunnel-text">Checking...</span>
+        </div>
+        <div class="tunnel-url" id="tunnel-url"></div>
+    </div>
+
+    <div class="section">
+        <div class="section-label">Diagnostics</div>
+        <div class="tunnel-url" style="color:var(--text-dim); padding-bottom: 4px;">~/.antigravity/app.log</div>
+    </div>
+
+    <div class="actions">
+        <button class="btn btn-primary" onclick="rescan()">🔄 Re-scan</button>
+        <button class="btn btn-secondary" onclick="openLogs()">📜 Logs</button>
+        <button class="btn btn-secondary" onclick="unpair()">🔓 Unpair</button>
+        <button class="btn btn-danger" onclick="quit()">⏹ Quit</button>
+    </div>
+</div>
+
+<script src="qrcode.min.js"></script>
+<script>
+    let lastTunnelUrl = null;
+
+    try {
+        if (!window.__TAURI__) {
+            throw new Error("window.__TAURI__ is undefined. Make sure withGlobalTauri is active.");
+        }
+        
+        // In Tauri v2, core methods are grouped, but sometimes invoke is on root.
+        window.invoke = (window.__TAURI__.core && window.__TAURI__.core.invoke) || window.__TAURI__.invoke;
+        window.listen = (window.__TAURI__.event && window.__TAURI__.event.listen) || window.__TAURI__.listen;
+        window.exit = (window.__TAURI__.core && window.__TAURI__.core.exit) || window.__TAURI__.exit || (window.__TAURI__.process && window.__TAURI__.process.exit);
+
+        // Listen for live status updates from the Rust backend
+        window.listen('bridge-status', (event) => {
+            updateUI(event.payload);
+        });
+
+        // Also poll on load
+        window.addEventListener('DOMContentLoaded', async () => {
+            const fetchStatus = async () => {
+                try {
+                    const status = await window.invoke('get_status');
+                    updateUI(status);
+                } catch(e) {
+                    document.getElementById('loading-state').style.display = 'block';
+                    document.getElementById('loading-state').innerHTML += `<div style="color:red; margin-top:10px; font-size:10px; text-align:left; max-width: 300px; word-wrap: break-word;">IPC error: ${String(e)}<br/>${e.stack||''}</div>`;
+                }
+            };
+            
+            await fetchStatus();
+            
+            // Re-fetch automatically whenever the window regains focus (tray icon clicked)
+            window.addEventListener('focus', fetchStatus);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) fetchStatus();
+            });
+            
+            // Fallback manual poll interval (every 3 seconds) since Tauri listen is visibly unreliable
+            setInterval(fetchStatus, 3000);
+        });
+
+    } catch(globalErr) {
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('loading-state').innerHTML += `<div style="color:red; margin-top:10px; font-family: monospace;">BOOT ERROR:<br/>${String(globalErr)}</div>`;
+        });
+    }
+
+    function updateUI(status) {
+        document.getElementById('loading-state').style.display = 'none';
+        document.getElementById('status-content').style.display = 'block';
+
+        // IDE status
+        const ideDot = document.getElementById('ide-dot');
+        const ideText = document.getElementById('ide-text');
+        if (status.ide_debug_mode) {
+            ideDot.className = 'dot green';
+            ideText.textContent = 'Running (debug mode)';
+        } else if (status.ide_running) {
+            ideDot.className = 'dot yellow';
+            ideText.textContent = 'Running (no debug port)';
+        } else {
+            ideDot.className = 'dot red';
+            ideText.textContent = 'Not running';
+        }
+
+        // Window list
+        const windowList = document.getElementById('window-list');
+        windowList.innerHTML = '';
+        if (status.windows && status.windows.length > 0) {
+            status.windows.forEach(w => {
+                const div = document.createElement('div');
+                div.className = 'window-item';
+                // Extract workspace name from title
+                const name = w.title.replace(' — Antigravity', '').replace(/\s*\[.*\]/, '');
+                div.textContent = name || w.title;
+                windowList.appendChild(div);
+            });
+        }
+
+        // Mobile status
+        const mobileDot = document.getElementById('mobile-dot');
+        const mobileText = document.getElementById('mobile-text');
+        if (status.mobile_connected) {
+            mobileDot.className = 'dot green';
+            mobileText.textContent = 'iPhone Connected';
+            document.getElementById('qr-section').style.display = 'none';
+        } else {
+            mobileDot.className = 'dot yellow pulse';
+            mobileText.textContent = 'Waiting for pairing...';
+            // Fetch and render QR code
+            fetchAndRenderQR();
+        }
+
+        // Tunnel status
+        const tunnelDot = document.getElementById('tunnel-dot');
+        const tunnelText = document.getElementById('tunnel-text');
+        const tunnelUrlEl = document.getElementById('tunnel-url');
+
+        if (status.tunnel_url) {
+            lastTunnelUrl = status.tunnel_url;
+        }
+
+        if (lastTunnelUrl) {
+            tunnelDot.className = 'dot blue';
+            tunnelText.textContent = 'Active';
+            tunnelUrlEl.textContent = lastTunnelUrl;
+        } else {
+            tunnelDot.className = 'dot yellow pulse';
+            tunnelText.textContent = 'Connecting...';
+            tunnelUrlEl.textContent = '';
+        }
+    }
+
+    async function rescan() {
+        const ideDot = document.getElementById('ide-dot');
+        const ideText = document.getElementById('ide-text');
+        if (ideDot && ideText) {
+            ideDot.className = 'dot yellow pulse';
+            ideText.textContent = 'Scanning...';
+        }
+        
+        try {
+            await window.invoke('rescan_instances');
+            const status = await window.invoke('get_status');
+            updateUI(status);
+        } catch(e) {
+            console.error('Rescan failed:', e);
+            if (ideText) ideText.textContent = 'Scan failed';
+            if (ideDot) ideDot.className = 'dot red';
+            document.getElementById('tunnel-url').innerHTML = `<span style="color:red; font-size:10px;">${String(e)}<br/>${e.stack||''}</span>`;
+        }
+    }
+
+    async function unpair() {
+        try {
+            await window.invoke('unpair_device');
+            const status = await window.invoke('get_status');
+            updateUI(status);
+        } catch(e) {
+            document.getElementById('tunnel-url').innerHTML = `<span style="color:red; font-size:10px;">Unpair Error: ${String(e)}</span>`;
+        }
+    }
+
+    async function fetchAndRenderQR() {
+        try {
+            const url = await window.invoke('get_pairing_url');
+            const qrSection = document.getElementById('qr-section');
+            if (url) {
+                qrSection.style.display = 'block';
+                renderQR(url);
+            } else {
+                qrSection.style.display = 'none';
+            }
+        } catch(e) {
+            console.error('QR fetch failed:', e);
+        }
+    }
+
+    function renderQR(text) {
+        const canvas = document.getElementById('qr-canvas');
+        const ctx = canvas.getContext('2d');
+        const size = 200;
+        canvas.width = size;
+        canvas.height = size;
+
+        // qrcode-generator library API
+        const qr = qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+
+        const modules = qr.getModuleCount();
+        const cellSize = size / (modules + 2); // +2 for quiet zone
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.fillStyle = '#000000';
+        for (let y = 0; y < modules; y++) {
+            for (let x = 0; x < modules; x++) {
+                if (qr.isDark(y, x)) {
+                    ctx.fillRect(
+                        (x + 1) * cellSize,
+                        (y + 1) * cellSize,
+                        cellSize,
+                        cellSize
+                    );
+                }
+            }
+        }
+    }
+
+    async function quit() {
+        try {
+            await window.invoke('quit_app');
+        } catch(e) {
+            document.getElementById('tunnel-url').innerHTML = `<span style="color:red; font-size:10px;">Quit Error: ${String(e)}</span>`;
+        }
+    }
+
+    async function openLogs() {
+        try {
+            await window.invoke('open_logs');
+        } catch(e) {
+            document.getElementById('tunnel-url').innerHTML = `<span style="color:red; font-size:10px;">Logs Error: ${String(e)}</span>`;
+        }
+    }
+</script>
+</body>
+</html>

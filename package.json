@@ -1,0 +1,25 @@
+{
+  "name": "antigravity-bridge",
+  "version": "0.1.0",
+  "description": "AI-powered IDE orchestration relay — control Antigravity IDE from your phone",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mesmacosta/antigravitybridge.git"
+  },
+  "keywords": ["antigravity", "ide", "bridge", "tauri", "cdp", "pwa"],
+  "author": "Marcelo Costa",
+  "license": "MIT",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mesmacosta/antigravitybridge/issues"
+  },
+  "homepage": "https://github.com/mesmacosta/antigravitybridge#readme",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.1"
+  }
+}

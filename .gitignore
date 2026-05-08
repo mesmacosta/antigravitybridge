@@ -1,0 +1,10 @@
+/target
+src-tauri/target
+node_modules
+.idea
+.DS_Store
+*.dmg
+
+scratch/
+blog_post/
+.antigravity/

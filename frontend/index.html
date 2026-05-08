@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AG Bridge">
+    <meta name="theme-color" content="#0a0a0f">
+    <meta name="description" content="Antigravity IDE Mobile Orchestration Bridge">
+    <title>Antigravity Bridge</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+    <link rel="icon" type="image/png" href="/icon-180.png">
+    <link rel="apple-touch-startup-image" href="/icon-180.png">
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkFudGlncmF2aXR5IEJyaWRnZSIsCiAgInNob3J0X25hbWUiOiAiQUcgQnJpZGdlIiwKICAic3RhcnRfdXJsIjogIi8iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMwYTBhMGYiLAogICJ0aGVtZV9jb2xvciI6ICIjMGEwYTBmIiwKICAiaWNvbnMiOiBbeyAic3JjIjogIi9pY29uLTE4MC5wbmciLCAic2l6ZXMiOiAiMTgweDE4MCIsICJ0eXBlIjogImltYWdlL3BuZyIgfV0KfQ==">
+    <style>
+        /* ── Reset & Base ──────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg-primary: #03050a;
+            --bg-card: rgba(11, 16, 33, 0.85);
+            --bg-input: rgba(5, 8, 20, 0.9);
+            --border: #1a2a44;
+            --text-primary: #d4e0ff;
+            --text-secondary: #6e84ab;
+            --accent: #00f0ff;
+            --accent-glow: rgba(0, 240, 255, 0.35);
+            --success: #00ffaa;
+            --danger: #ff3366;
+            --warning: #ffb700;
+            --radius: 12px;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        html, body {
+            height: 100%;
+            font-family: 'Space Grotesk', -apple-system, 'SF Pro Display', sans-serif;
+            background: var(--bg-primary);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 240, 255, 0.05), transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(108, 92, 231, 0.05), transparent 40%),
+                linear-gradient(rgba(3,5,10,1) 0%, rgba(5,9,20,1) 100%);
+            color: var(--text-primary);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* ── App Shell ─────────────────────────────────── */
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
+        }
+
+        /* ── Screens ───────────────────────────────────── */
+        .screen { display: none; flex-direction: column; height: 100%; }
+        .screen.active { display: flex; }
+
+        /* ── Pairing Screen ────────────────────────────── */
+        #pairing-screen {
+            justify-content: center;
+            align-items: center;
+            gap: 32px;
+            padding: 24px;
+        }
+        .pairing-logo {
+            width: 80px; height: 80px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 24px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px;
+            box-shadow: 0 8px 32px var(--accent-glow);
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .pairing-title { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+        .pairing-subtitle { font-size: 15px; color: var(--text-secondary); text-align: center; max-width: 300px; line-height: 1.5; }
+        .pairing-status {
+            padding: 12px 24px;
+            border-radius: 99px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .pairing-status.loading { background: var(--bg-card); color: var(--text-secondary); }
+        .pairing-status.success { background: rgba(0, 214, 126, 0.15); color: var(--success); }
+        .pairing-status.error { background: rgba(255, 71, 87, 0.15); color: var(--danger); }
+
+        /* ── Dashboard Screen ──────────────────────────── */
+        #dashboard-screen { gap: 0; }
+
+        /* Header as HUD Status */
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--accent);
+            background: rgba(3,5,10,0.9);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        .header-left { display: flex; align-items: center; gap: 8px; }
+        .header-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        .header-dot.disconnected { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .header-title { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-family: 'Space Grotesk', sans-serif; color: #fff;}
+        .instance-selector {
+            background: rgba(0,240,255,0.1);
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+            color: var(--accent);
+            padding: 4px 8px;
+            font-size: 11px; font-family: 'SF Mono', monospace;
+            text-transform: uppercase;
+            appearance: none; -webkit-appearance: none;
+            cursor: pointer;
+        }
+        .header-btn {
+            background: rgba(11,16,33, 0.7);
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+            color: var(--accent);
+            padding: 4px 10px;
+            font-size: 11px; font-family: 'SF Mono', monospace;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0,240,255,0.1);
+        }
+        .header-btn.active {
+            background: rgba(0,255,170,0.2);
+            border-color: #00ffaa;
+            color: #00ffaa;
+            box-shadow: 0 0 10px rgba(0,255,170,0.3);
+        }
+
+        /* Chat Feed as Comm Panel */
+        .chat-feed {
+            flex: 1;
+            min-height: 0; /* Vital for flexbox scrolling containment */
+            overflow-y: auto;
+            padding: 16px 20px;
+            display: flex; flex-direction: column; gap: 12px;
+            -webkit-overflow-scrolling: touch; scroll-behavior: smooth;
+        }
+        .chat-msg {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'SF Mono', ui-monospace, 'Courier New', monospace;
+            line-height: 1.45;
+            animation: fadeIn 0.25s ease-out;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chat-msg.agent {
+            align-self: flex-start;
+            background: var(--bg-card);
+            border-left: 3px solid var(--accent);
+            border-top: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .chat-msg.user {
+            align-self: flex-end;
+            background: rgba(0, 240, 255, 0.1);
+            border-right: 3px solid var(--accent);
+            border-top: 1px solid var(--accent-glow);
+            border-left: 1px solid var(--accent-glow);
+            border-bottom: 1px solid var(--accent-glow);
+            color: #fff;
+        }
+        .chat-msg .meta {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .chat-msg.user .meta { color: rgba(255,255,255,0.6); }
+        .typing-indicator {
+            display: flex; gap: 5px; padding: 6px 0;
+            align-self: flex-start;
+        }
+        .typing-indicator span {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--text-secondary);
+            animation: typing 1.2s ease-in-out infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+            30% { opacity: 1; transform: translateY(-4px); }
+        }
+
+        /* Viewport Frame (Screencast) */
+        #stream-container {
+            margin: 6px 10px;
+            background: rgba(5,8,20,0.8);
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow), inset 0 0 30px rgba(0,240,255,0.1);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            border-top: 2px solid var(--success);
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        #stream-container::after {
+            content: ''; position: absolute; top:0; left:0; width:100%; height:100%;
+            background: repeating-linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0) 2px, rgba(0,240,255,0.03) 3px);
+            pointer-events: none;
+        }
+
+        /* Control Deck Background */
+        .control-deck {
+            position: relative;
+            background: rgba(11,16,33,0.95);
+            border-top: 1px solid var(--accent);
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* Remote Control Grid */
+        .remote-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            padding: 10px 16px 0;
+        }
+        .remote-btn {
+            background: rgba(5,8,20,0.8); border: 1px solid var(--border);
+            border-radius: 6px; padding: 12px;
+            color: var(--text-primary);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .remote-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.05); }
+        .remote-btn .r-icon { font-size: 22px; }
+        .remote-btn.accept { color: var(--success); border-color: rgba(0,214,126,0.3); }
+        .remote-btn.reject { color: var(--danger); border-color: rgba(255,71,87,0.3); }
+        .remote-btn.stop { color: var(--warning); border-color: rgba(255,165,2,0.3); }
+        .remote-btn.model { color: #00e5ff; border-color: rgba(0,229,255,0.3); }
+
+        /* Error Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 1000;
+            display: none; align-items: center; justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background: var(--bg-card); border: 1px solid var(--danger);
+            border-radius: 12px; padding: 24px; max-width: 320px; text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+        .modal-content h3 { color: var(--danger); margin-top: 0; font-size: 18px; }
+        .modal-content p { color: var(--text-secondary); font-size: 14px; margin-bottom: 20px; line-height: 1.4; }
+
+        /* ── Cute Alien Pilot ──────────────────────── */
+        .robo-container {
+            position: absolute;
+            top: -55px; /* Sits right on top of the control deck */
+            right: 16px;
+            z-index: 100;
+            display: none;
+            animation: roboFloat 3s ease-in-out infinite;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.3s ease;
+        }
+        .robo-container:active { transform: scale(0.9); }
+        .robo-container.visible { display: block; }
+
+        @keyframes roboFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .robo-body {
+            width: 42px;
+            height: 46px;
+            background: linear-gradient(160deg, #0d2818, #05140b);
+            border: 2px solid #00f0ff;
+            border-radius: 50% 50% 45% 45%;
+            position: relative;
+            box-shadow: 0 4px 24px rgba(0,240,255,0.25), inset 0 -3px 10px rgba(0,0,0,0.6);
+            transition: border-color 0.4s, box-shadow 0.4s;
+        }
+        .robo-body.mood-happy { border-color: #00ffaa; box-shadow: 0 4px 24px rgba(0,255,170,0.35); }
+        .robo-body.mood-sad { border-color: var(--danger); box-shadow: 0 4px 20px rgba(255,51,102,0.3); }
+        .robo-body.mood-thinking { border-color: #e000ff; box-shadow: 0 4px 20px rgba(224,0,255,0.3); }
+
+        /* Two Antennae */
+        .robo-antenna {
+            position: absolute;
+            top: -14px;
+            width: 2px;
+            height: 12px;
+            background: #00f0ff;
+        }
+        .robo-antenna.left {
+            left: 12px;
+            transform: rotate(-15deg);
+        }
+        .robo-antenna.right {
+            right: 12px;
+            transform: rotate(15deg);
+        }
+        .robo-antenna::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -3px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00f0ff;
+            box-shadow: 0 0 8px rgba(0,240,255,0.7);
+            animation: antennaPulse 2s ease-in-out infinite;
+        }
+        .robo-antenna.right::after {
+            animation-delay: 0.5s;
+        }
+        @keyframes antennaPulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.4); }
+        }
+
+        /* Big Alien Eyes */
+        .robo-eyes {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            padding-top: 10px;
+        }
+        .robo-eye {
+            width: 10px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #aaffff, #00f0ff);
+            box-shadow: 0 0 10px rgba(0,240,255,0.5);
+            animation: roboBlink 4s ease-in-out infinite;
+            transition: background 0.4s, box-shadow 0.4s;
+        }
+        .robo-eye::after {
+            content: '';
+            display: block;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            margin: 3px 0 0 2px;
+            opacity: 0.9;
+        }
+        .mood-happy .robo-eye { background: radial-gradient(circle at 35% 35%, #aaffdd, #00ffaa); box-shadow: 0 0 10px rgba(0,255,170,0.5); }
+        .mood-sad .robo-eye { background: radial-gradient(circle at 35% 35%, #ffaaaa, #ff3366); box-shadow: 0 0 10px rgba(255,51,102,0.5); }
+        .mood-thinking .robo-eye { background: radial-gradient(circle at 35% 35%, #ffaaff, #e000ff); box-shadow: 0 0 10px rgba(224,0,255,0.5); }
+
+        @keyframes roboBlink {
+            0%, 42%, 44%, 100% { transform: scaleY(1); }
+            43% { transform: scaleY(0.1); }
+        }
+
+        /* Mouth */
+        .robo-mouth {
+            width: 8px;
+            height: 2px;
+            background: #00f0ff;
+            border-radius: 0 0 4px 4px;
+            margin: 5px auto 0;
+            transition: all 0.1s ease;
+        }
+        .robo-mouth.talking {
+            animation: roboTalk 0.2s ease-in-out infinite alternate;
+        }
+        @keyframes roboTalk {
+            0% { height: 2px; width: 8px; border-radius: 0 0 4px 4px; }
+            100% { height: 7px; width: 7px; border-radius: 50%; }
+        }
+        .mood-happy .robo-mouth:not(.talking) {
+            width: 14px; height: 6px;
+            border-radius: 0 0 8px 8px;
+            background: #00ffaa;
+        }
+        .mood-sad .robo-mouth:not(.talking) {
+            width: 10px; height: 4px;
+            border-radius: 8px 8px 0 0;
+            background: var(--danger);
+        }
+
+        /* Tentacle Arms */
+        .robo-arm {
+            position: absolute;
+            width: 3px;
+            height: 12px;
+            background: #00f0ff;
+            border-radius: 0 0 4px 4px;
+            top: 28px;
+        }
+        .robo-arm.left { left: -5px; animation: tentacleL 2.5s ease-in-out infinite; }
+        .robo-arm.right { right: -5px; animation: tentacleR 2.5s ease-in-out infinite 0.3s; }
+        @keyframes tentacleL {
+            0%, 100% { transform: rotate(8deg) scaleY(1); }
+            50% { transform: rotate(-12deg) scaleY(0.9); }
+        }
+        @keyframes tentacleR {
+            0%, 100% { transform: rotate(-8deg) scaleY(1); }
+            50% { transform: rotate(12deg) scaleY(0.9); }
+        }
+
+        /* Pilot Speech bubble (Left side) */
+        .robo-speech {
+            position: absolute;
+            top: 10px;
+            right: 56px;
+            background: rgba(11, 16, 33, 0.95);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-family: 'SF Mono', monospace;
+            color: var(--accent);
+            white-space: normal;
+            opacity: 0;
+            transform: translateX(10px);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+            max-width: 280px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .robo-speech.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        .robo-speech::after {
+            content: '';
+            position: absolute;
+            top: 12px;
+            right: -6px;
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 6px solid var(--accent);
+        }
+
+        /* Summary cards in chat feed */
+        .summary-card {
+            background: rgba(0, 229, 255, 0.06);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: 8px 0;
+            backdrop-filter: blur(8px);
+        }
+        .summary-card .summary-header {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.5;
+            margin-bottom: 6px;
+            font-family: 'SF Mono', monospace;
+        }
+        .summary-card .summary-body {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text);
+        }
+        .summary-card .summary-source {
+            font-size: 9px;
+            opacity: 0.35;
+            margin-top: 4px;
+            font-family: 'SF Mono', monospace;
+        }
+
+        /* Input Deck */
+        .input-bar {
+            display: flex; align-items: flex-end; gap: 8px;
+            padding: 8px 16px 12px;
+        }
+        .input-field {
+            flex: 1;
+            background: rgba(3,5,10,0.8);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--accent);
+            padding: 10px 12px;
+            font-size: 14px;
+            font-family: 'SF Mono', monospace;
+            resize: none; outline: none; max-height: 100px; line-height: 1.4;
+            transition: all 0.2s;
+        }
+        .input-field:focus { border-color: var(--accent); box-shadow: inset 0 0 10px var(--accent-glow); }
+        .input-field::placeholder { color: var(--text-secondary); }
+        .send-btn, .mic-btn, .photo-btn {
+            width: 40px; height: 40px;
+            border-radius: 6px; border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+            background: rgba(5,8,20,0.8); color: var(--text-secondary); font-size: 16px;
+        }
+        .send-btn { border-color: var(--accent); color: var(--accent); background: rgba(0,240,255,0.1); }
+        .send-btn:active { transform: scale(0.9); background: rgba(0,240,255,0.3); }
+        .send-btn:disabled { opacity: 0.4; }
+        .mic-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 20px;
+        }
+        .mic-btn.recording {
+            background: rgba(255, 71, 87, 0.15);
+            border-color: var(--danger);
+            color: var(--danger);
+            animation: pulse 1s ease-in-out infinite;
+        }
+        .photo-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 20px;
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+
+    <!-- Pairing Screen -->
+    <div id="pairing-screen" class="screen active">
+        <div class="pairing-logo">🌀</div>
+        <div class="pairing-title">Antigravity Bridge</div>
+        <div class="pairing-subtitle">
+            Generating a hardware-bound cryptographic key to secure this device as your sole controller.
+        </div>
+        <div id="pairing-status" class="pairing-status loading">Initializing...</div>
+    </div>
+
+    <!-- Dashboard Screen -->
+    <div id="dashboard-screen" class="screen">
+        <div class="header">
+            <div class="header-left">
+                <div id="ws-dot" class="header-dot"></div>
+                <div class="header-title">AG Bridge</div>
+            </div>
+            <div style="display:flex; gap: 8px; align-items:center;">
+                <button id="immersive-toggle" class="header-btn" onclick="toggleImmersive()">🛸 INIT</button>
+                <select id="instance-select" class="instance-selector">
+                    <option value="">No instances</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="stream-container">
+            <div id="stream-placeholder" style="color: var(--accent); padding: 40px 20px; font-size: 14px; font-family: 'Space Grotesk', sans-serif; font-weight: bold; text-align: center; letter-spacing: 2px;">
+                <div style="opacity: 0.5; font-size: 12px; margin-bottom: 8px;">[ VIEWPORT OFFLINE ]</div>
+                WAITING FOR UPLINK...
+            </div>
+            <img id="screencast-img" src="" style="width: 100%; display: none; filter: contrast(1.1) brightness(1.1);" />
+            <div id="stream-overlay" style="display: none; position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); border: 1px solid var(--accent); border-radius: 4px; padding: 4px 10px; gap: 12px; align-items: center; color: var(--accent); font-family: monospace; font-size: 11px; text-transform: uppercase;">
+                <button id="btn-prev-window" onclick="switchWindow(-1)" style="background:none; border:none; color:white; font-size:18px; cursor:pointer;">&lt;</button>
+                <div id="stream-window-title" style="font-size: 13px; font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis;">Window</div>
+                <button id="btn-next-window" onclick="switchWindow(1)" style="background:none; border:none; color:white; font-size:18px; cursor:pointer;">&gt;</button>
+            </div>
+        </div>
+
+        <div id="chat-feed" class="chat-feed">
+        </div>
+
+        <!-- Control Deck -->
+        <div class="control-deck">
+            <!-- Alien Pilot sits on top of Control Deck -->
+            <div id="robo" class="robo-container" onclick="roboTap()">
+                <div class="robo-speech" id="robo-speech"></div>
+                <div class="robo-body" id="robo-body">
+                    <div class="robo-antenna left"></div>
+                    <div class="robo-antenna right"></div>
+                    <div class="robo-eyes">
+                        <div class="robo-eye"></div>
+                        <div class="robo-eye"></div>
+                    </div>
+                    <div class="robo-mouth" id="robo-mouth"></div>
+                    <div class="robo-arm left"></div>
+                    <div class="robo-arm right"></div>
+                </div>
+            </div>
+
+            <div class="remote-grid">
+                <button class="remote-btn accept" onclick="sendAction('accept')">
+                    <div class="r-icon">✓</div>
+                </button>
+                <button class="remote-btn reject" onclick="sendAction('reject')">
+                    <div class="r-icon">✕</div>
+                </button>
+                <button class="remote-btn stop" onclick="sendAction('stop')">
+                    <div class="r-icon">⏹</div>
+                </button>
+                <button class="remote-btn model" onclick="sendAction('swap_model')">
+                    <div class="r-icon">🔄</div>
+                    <div id="current-model-display" style="font-size: 8px; opacity: 0.6; margin-top: 2px; text-transform: uppercase; font-family: monospace; display: none;">MODEL</div>
+                </button>
+            </div>
+
+            <div class="input-bar">
+                <button id="photo-btn" class="photo-btn" onclick="document.getElementById('camera-input').click()">📎</button>
+                <input type="file" id="camera-input" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)">
+                <button id="mic-btn" class="mic-btn" onclick="toggleMic()">🎙</button>
+                <textarea id="prompt-input" class="input-field" rows="1"
+                          placeholder="Command sequence..."
+                          oninput="autoGrow(this)"></textarea>
+                <button id="send-btn" class="send-btn" onclick="sendPrompt()" disabled>➤</button>
+            </div>
+        </div>
+</div>
+
+<!-- Signature Mismatch Modal -->
+<div id="sig-error-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>⚠️ Key Mismatch</h3>
+        <p>Your hardware keys don't match the server. This usually happens if you paired in Safari but are now using the Home Screen app.</p>
+        <p><strong>To fix:</strong> Click below to clear your corrupted keys, then <b>restart the desktop bridge with the <code>--clean-keys</code> flag</b> to let this app pair.</p>
+        <button class="action-btn block stop" onclick="clearLocalKeys().then(() => window.location.reload())" style="width:100%">Clear Keys & Reload</button>
+    </div>
+</div>
+
+<script>
+// ── Crypto: Hardware-bound ECDSA Key ──────────────────────────────
+let keyPair = null;
+let ws = null;
+
+async function initCrypto() {
+    const status = document.getElementById('pairing-status');
+
+    try {
+        // SEC-9: Use IndexedDB key presence as sole source of truth.
+        // Don't rely on localStorage for pairing state.
+        keyPair = await loadKeyPair();
+        if (keyPair) {
+            try {
+                const resp = await fetch('/status');
+                const serverStatus = await resp.json();
+                if (serverStatus.device_paired) {
+                    status.textContent = 'Device paired and authenticated';
+                    status.className = 'pairing-status success';
+                    setTimeout(() => connectWebSocket(), 500);
+                    return;
+                }
+            } catch (e) {
+                // If server is completely unreachable, connectWebSocket will handle the retry/error
+                console.warn('Could not reach server for status, proceeding to WebSocket...', e);
+                connectWebSocket();
+                return;
+            }
+
+            // Server is reachable but device_paired is false. 
+            // This means the server was reset (--clean-keys or expired).
+            status.textContent = 'Server no longer recognizes this device. Please clear keys and re-scan QR.';
+            status.className = 'pairing-status error';
+            
+            // Show a button to let the user clear their keys
+            const actionDiv = document.createElement('div');
+            actionDiv.style.marginTop = '15px';
+            const clearBtn = document.createElement('button');
+            clearBtn.textContent = 'Clear local keys & Re-pair';
+            clearBtn.className = 'action-btn stop';
+            clearBtn.onclick = async () => {
+                await clearLocalKeys();
+                window.location.reload();
+            };
+            actionDiv.appendChild(clearBtn);
+            status.parentNode.appendChild(actionDiv);
+            return;
+        }
+
+        status.textContent = 'Generating ECDSA P-256 keypair...';
+
+        // Generate a non-exportable ECDSA P-256 keypair
+        keyPair = await crypto.subtle.generateKey(
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            false,  // ← NON-EXPORTABLE — the private key can NEVER leave this device
+            ['sign', 'verify']
+        );
+
+        // Export the PUBLIC key only (raw SEC1 uncompressed format)
+        const pubKeyRaw = await crypto.subtle.exportKey('raw', keyPair.publicKey);
+        const pubKeyB64 = btoa(String.fromCharCode(...new Uint8Array(pubKeyRaw)))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+        // Store keypair in IndexedDB for persistence across sessions
+        await storeKeyPair(keyPair);
+
+        status.textContent = 'Registering device with bridge server...';
+
+        // SEC-4: Extract pairing token from URL fragment (not query string).
+        // Fragments are never sent to servers, so the token stays client-side.
+        const hash = window.location.hash || '';
+        const tokenMatch = hash.match(/token=([^&]*)/);
+        const token = tokenMatch ? tokenMatch[1] : '';
+
+        // Register with the Rust server
+        const resp = await fetch('/register_device', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                public_key: pubKeyB64,
+                pairing_token: token
+            })
+        });
+
+        const result = await resp.json();
+
+        if (result.status === 'paired') {
+            // Clear the token from the URL fragment so it's not visible in the address bar
+            history.replaceState(null, '', window.location.pathname);
+            status.textContent = '🔐 Device paired successfully';
+            status.className = 'pairing-status success';
+            setTimeout(() => connectWebSocket(), 800);
+        } else {
+            status.textContent = result.error || 'Pairing failed';
+            status.className = 'pairing-status error';
+        }
+    } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+        status.className = 'pairing-status error';
+        console.error('Pairing error:', err);
+    }
+}
+
+// ── IndexedDB Key Storage ─────────────────────────────────────────
+function openKeyDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open('ag_bridge_keys', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('keys');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function storeKeyPair(kp) {
+    const db = await openKeyDB();
+    const tx = db.transaction('keys', 'readwrite');
+    tx.objectStore('keys').put(kp.privateKey, 'private');
+    tx.objectStore('keys').put(kp.publicKey, 'public');
+    return new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function loadKeyPair() {
+    try {
+        const db = await openKeyDB();
+        const tx = db.transaction('keys', 'readonly');
+        const store = tx.objectStore('keys');
+        const priv = await idbGet(store, 'private');
+        const pub_ = await idbGet(store, 'public');
+        if (priv && pub_) return { privateKey: priv, publicKey: pub_ };
+    } catch (e) { console.error('Failed to load keypair:', e); }
+    return null;
+}
+
+function idbGet(store, key) {
+    return new Promise((resolve, reject) => {
+        const req = store.get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+// ── Signing ───────────────────────────────────────────────────────
+async function signPayload(payload) {
+    const timestamp = Date.now().toString();
+    const enc = new TextEncoder();
+
+    // Build the raw message: payload_bytes || timestamp_bytes
+    // Web Crypto's ECDSA with hash:'SHA-256' handles hashing internally.
+    const data = new Uint8Array([...enc.encode(payload), ...enc.encode(timestamp)]);
+
+    // Sign with the non-exportable private key
+    const sigBuf = await crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        keyPair.privateKey,
+        data
+    );
+
+    const sig = btoa(String.fromCharCode(...new Uint8Array(sigBuf)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+    return { timestamp, signature: sig };
+}
+
+// ── WebSocket Connection ──────────────────────────────────────────
+let wsRetryCount = 0;
+
+function connectWebSocket() {
+    // Switch to dashboard
+    document.getElementById('pairing-screen').classList.remove('active');
+    document.getElementById('dashboard-screen').classList.add('active');
+
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${proto}//${location.host}/ws`;
+
+    // Fix Bug 3: Pre-check if the server will accept our WS upgrade.
+    // If the bridge was restarted, it returns 403 and we need to re-pair.
+    fetch('/status').then(resp => resp.json()).then(status => {
+        if (!status.device_paired) {
+            handleRepairNeeded();
+            return;
+        }
+        openWebSocket(wsUrl);
+    }).catch(() => {
+        // Server unreachable, try WS anyway (might be a transient issue)
+        openWebSocket(wsUrl);
+    });
+}
+
+function openWebSocket(wsUrl) {
+    ws = new WebSocket(wsUrl);
+    const dot = document.getElementById('ws-dot');
+
+    ws.onopen = async () => {
+        wsRetryCount = 0;
+        dot.classList.remove('disconnected');
+        
+        // Authenticate immediately
+        const { timestamp, signature } = await signPayload('authenticate');
+        ws.send(JSON.stringify({
+            type: 'authenticate',
+            data: { timestamp, signature }
+        }));
+        
+        // Auto-start Mission Control by default
+        if (!immersiveActive) {
+            // Slight delay ensures DOM is fully painted
+            setTimeout(() => toggleImmersive(), 100);
+        }
+    };
+
+    ws.onclose = (event) => {
+        dot.classList.add('disconnected');
+        // Reset streaming state on disconnect so UI doesn't drift
+        resetStreamState();
+        // 403 Forbidden = bridge was restarted, need to re-pair
+        if (event.code === 1006 || event.code === 4403) {
+            wsRetryCount++;
+            if (wsRetryCount >= 3) {
+                handleRepairNeeded();
+                return;
+            }
+        }
+        setTimeout(connectWebSocket, 3000);
+    };
+
+    ws.onerror = () => {
+        dot.classList.add('disconnected');
+    };
+
+    ws.onmessage = (event) => {
+        try {
+            const msg = JSON.parse(event.data);
+            handleServerEvent(msg);
+        } catch (e) {
+            console.error('Bad server message:', e);
+        }
+    };
+}
+
+async function clearLocalKeys() {
+    try {
+        const db = await openKeyDB();
+        const tx = db.transaction('keys', 'readwrite');
+        tx.objectStore('keys').clear();
+        return new Promise((resolve) => {
+            tx.oncomplete = resolve;
+        });
+    } catch (e) {
+        console.error('Failed to clear keys', e);
+    }
+}
+
+function handleRepairNeeded() {
+    document.getElementById('dashboard-screen').classList.remove('active');
+    document.getElementById('pairing-screen').classList.add('active');
+    const status = document.getElementById('pairing-status');
+    status.textContent = 'Server no longer recognizes this device or bridge was reset. Please re-pair.';
+    status.className = 'pairing-status error';
+    
+    // Only add button if it's not already there
+    if (!status.parentNode.querySelector('.stop')) {
+        const actionDiv = document.createElement('div');
+        actionDiv.style.marginTop = '15px';
+        const clearBtn = document.createElement('button');
+        clearBtn.textContent = 'Clear local keys & Re-pair';
+        clearBtn.className = 'action-btn stop';
+        clearBtn.onclick = async () => {
+            await clearLocalKeys();
+            window.location.reload();
+        };
+        actionDiv.appendChild(clearBtn);
+        status.parentNode.appendChild(actionDiv);
+    }
+}
+
+function handleServerEvent(msg) {
+    switch (msg.type) {
+        case 'token_update':
+            // Fix Bug 1: Only append to messages marked as .streaming, not ack messages
+            appendToStreamingMsg(msg.data.content);
+            // Mission Control: feed tokens to state classifier
+            mcFeedTokens(msg.data.content);
+            
+            // Defend idle timer against micro-mutations (flashing cursors, elapsed timers)
+            let tokenStr = msg.data.content;
+            try {
+                const parsed = JSON.parse(tokenStr);
+                if (Array.isArray(parsed)) tokenStr = parsed.map(m => m.text || '').join('');
+            } catch (e) {}
+            
+            // Only reset if it's a substantive token burst
+            if (tokenStr.length > 8) {
+                mcResetIdleTimer();
+            }
+            break;
+        case 'snapshot':
+            if (msg.data && msg.data.html) {
+                // Mission Control: classify snapshot text (deduped)
+                // First remove script and style tags completely with their content
+                let cleanHtml = msg.data.html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '');
+                const snapText = cleanHtml.replace(/<[^>]*>/g, ' ').trim();
+                const changed = snapText !== mcLastSnapshotText;
+                console.log(`[MC] 📸 snapshot: ${snapText.length} chars, changed=${changed}, polling=${MC._polling}`);
+                if (changed) {
+                    const newPart = snapText.startsWith(mcLastSnapshotText)
+                        ? snapText.slice(mcLastSnapshotText.length)
+                        : snapText.slice(-500);
+                    console.log(`[MC] 📸 new text (${newPart.length} chars): "${newPart.slice(0, 100)}..."`);
+                    if (newPart.length > 5) {
+                        mcFeedTokens(newPart);
+                        // Only reset idle timer if meaningful content actually changed
+                        mcResetIdleTimer();
+                    } else {
+                        console.log('[MC] 📸 skipped — new text too short');
+                    }
+                    mcLastSnapshotText = snapText;
+                }
+
+                // Dynamically update HUD model string
+                const modelMatch = msg.data.html.match(/Select model, current:\s*(.*?)"/i);
+                if (modelMatch && modelMatch[1]) {
+                    const display = document.getElementById('current-model-display');
+                    if (display) {
+                        display.textContent = modelMatch[1].replace('Gemini', 'Gem').slice(0, 15);
+                        display.style.display = 'block';
+                    }
+                }
+            } else {
+                console.log(`[MC] 📸 snapshot empty/null, polling=${MC._polling}`);
+                if (!MC._polling) {
+                    addChatMsg('agent', '📸 Snapshot received (empty)', 'System');
+                }
+            }
+            break;
+        case 'screenshot':
+            // Screenshots are captured for the Deep Path (Gemma 4 vision) but not shown in chat
+            break;
+        case 'screencast_frame':
+            if (!immersiveActive) return; // Drop frames if viewport is offline
+            if (msg.data && msg.data.base64) {
+                const img = document.getElementById('screencast-img');
+                const placeholder = document.getElementById('stream-placeholder');
+                if (img) {
+                    img.src = `data:image/jpeg;base64,${msg.data.base64}`;
+                    img.style.display = 'block';
+                }
+                if (placeholder) placeholder.style.display = 'none';
+                // Mission Control: screencast frames = agent is active
+                mcResetIdleTimer();
+            }
+            break;
+        case 'instances':
+            updateInstanceSelector(msg.data.list, msg.data.active_id);
+            break;
+        case 'summarize_deep_response':
+            if (msg.data.summary && msg.data.summary !== 'Agent is working...') {
+                // Add to chat feed only if the summary actually changed
+                if (msg.data.summary !== _lastDeepSummary) {
+                    _lastDeepSummary = msg.data.summary;
+                    addSummaryCard(msg.data.summary, msg.data.source);
+                }
+
+                let audioPlayed = false;
+                // Apply companion state override from Gemma 4
+                if (msg.data.companion_state) {
+                    // Lock state for 10 seconds to shield it from local heuristics
+                    MC.stateLockUntil = Date.now() + 10000;
+                    if (msg.data.companion_state !== MC.currentState) {
+                        const stateClip = MC.STATES.find(s => s.id === msg.data.companion_state);
+                        if (stateClip) {
+                            MC.currentState = msg.data.companion_state;
+                            // SYNC: Pass summary straight into native playClip for flawless timing
+                            playClip(stateClip.clip, false, msg.data.short_summary || msg.data.summary);
+                            updateMcBadge(msg.data.companion_state);
+                            audioPlayed = true;
+                        }
+                    }
+                }
+                
+                // If we didn't play an audio sync, instantly show the new summary text
+                if (!audioPlayed) {
+                    let clipIdForMood = 'idle';
+                    const stateClip = MC.STATES.find(s => s.id === MC.currentState);
+                    if (stateClip) clipIdForMood = stateClip.clip;
+                    roboSpeakText(msg.data.short_summary || msg.data.summary, clipIdForMood);
+                }
+            }
+            break;
+        case 'ack':
+            // Mark any active streaming message as complete
+            finalizeStreaming();
+            const cmd = msg.data.command;
+            if (cmd === 'submit_prompt' || cmd === 'insert_image') {
+                addChatMsg('agent', `✓ ${cmd}`, 'Acknowledged');
+                // Mission Control: agent received prompt → it's thinking
+                if (MC.enabled && MC.currentState !== 'THINKING') {
+                    MC.currentState = 'THINKING';
+                    playClip('thinking');
+                    updateMcBadge('THINKING');
+                    mcResetIdleTimer();
+                }
+            } else {
+                console.debug('ack:', cmd);
+            }
+            break;
+        case 'error':
+            finalizeStreaming();
+            
+            // Handle cross-browser/Home Screen pairing mismatch
+            if (msg.data.message.includes('Signature')) {
+                document.getElementById('sig-error-modal').style.display = 'flex';
+                if (MC.pollTimer) { clearInterval(MC.pollTimer); MC.pollTimer = null; }
+                break;
+            }
+
+            // Suppress polling errors and brain throttle signals from flooding the chat
+            if (MC._polling || msg.data.message === 'Brain is busy') {
+                console.debug(`[MC] 🔇 suppressed: ${msg.data.message}`);
+                break;
+            }
+
+            addChatMsg('agent', `⚠️ ${msg.data.message}`, 'Error');
+            if (MC.enabled) {
+                playClip('error_detected');
+                MC.currentState = 'ERROR_DETECTED';
+                updateMcBadge('ERROR_DETECTED');
+            }
+            break;
+    }
+}
+
+// ── Chat UI ───────────────────────────────────────────────────────
+function addChatMsg(role, text, meta) {
+    const feed = document.getElementById('chat-feed');
+    const div = document.createElement('div');
+    div.className = `chat-msg ${role}`;
+    div.innerHTML = `<div>${escapeHtml(text)}</div><div class="meta">${escapeHtml(meta || '')}</div>`;
+    feed.appendChild(div);
+    feed.scrollTop = feed.scrollHeight;
+}
+
+// Fix Bug 1: Use a dedicated .streaming class to track the active streaming message
+function appendToStreamingMsg(text) {
+    const feed = document.getElementById('chat-feed');
+    let streamMsg = feed.querySelector('.chat-msg.agent.streaming');
+
+    if (!streamMsg) {
+        // Create a new streaming message
+        streamMsg = document.createElement('div');
+        streamMsg.className = 'chat-msg agent streaming';
+        streamMsg.innerHTML = `<div></div><div class="meta">AI (streaming...)</div>`;
+        feed.appendChild(streamMsg);
+    }
+
+    // Parse the token JSON from the MutationObserver
+    try {
+        const updates = JSON.parse(text);
+        const content = streamMsg.querySelector('div');
+        if (Array.isArray(updates)) {
+            // Each update has { type, text } — use the latest text content
+            const latestText = updates[updates.length - 1]?.text || '';
+            if (latestText) {
+                content.textContent = latestText;
+            }
+        } else {
+            content.textContent += text;
+        }
+    } catch {
+        // Plain text fallback
+        const content = streamMsg.querySelector('div');
+        content.textContent += text;
+    }
+
+    feed.scrollTop = feed.scrollHeight;
+}
+
+function finalizeStreaming() {
+    const feed = document.getElementById('chat-feed');
+    const streamMsg = feed.querySelector('.chat-msg.agent.streaming');
+    if (streamMsg) {
+        streamMsg.classList.remove('streaming');
+        const meta = streamMsg.querySelector('.meta');
+        if (meta) meta.textContent = 'AI';
+    }
+}
+
+function escapeHtml(t) {
+    const d = document.createElement('div');
+    d.textContent = t;
+    return d.innerHTML;
+}
+
+window.ideInstances = [];
+window.activeTargetId = null;
+
+function updateInstanceSelector(instances, activeId) {
+    window.ideInstances = instances || [];
+    const sel = document.getElementById('instance-select');
+    sel.innerHTML = '';
+    
+    if (window.ideInstances.length === 0) {
+        sel.innerHTML = '<option value="">No instances</option>';
+        updateStreamOverlay();
+        return;
+    }
+    
+    window.ideInstances.forEach(inst => {
+        const opt = document.createElement('option');
+        opt.value = inst.target_id;
+        opt.textContent = inst.title;
+        sel.appendChild(opt);
+    });
+
+    if (activeId && window.ideInstances.find(i => i.target_id === activeId)) {
+        window.activeTargetId = activeId;
+    } else if (!window.activeTargetId || !window.ideInstances.find(i => i.target_id === window.activeTargetId)) {
+        window.activeTargetId = window.ideInstances[0].target_id;
+    }
+    sel.value = window.activeTargetId;
+    updateStreamOverlay();
+}
+
+function updateStreamOverlay() {
+    const overlay = document.getElementById('stream-overlay');
+    if (!overlay) return;
+    
+    if (window.ideInstances.length > 1) {
+        overlay.style.display = 'flex';
+        const currentInst = window.ideInstances.find(i => i.target_id === window.activeTargetId);
+        document.getElementById('stream-window-title').textContent = currentInst ? currentInst.title : 'Window';
+    } else {
+        overlay.style.display = 'none';
+    }
+}
+
+async function switchWindow(dir) {
+    if (window.ideInstances.length < 2) return;
+    const currentIndex = window.ideInstances.findIndex(i => i.target_id === window.activeTargetId);
+    let newIndex = currentIndex + dir;
+    if (newIndex < 0) newIndex = window.ideInstances.length - 1;
+    if (newIndex >= window.ideInstances.length) newIndex = 0;
+    
+    const newInst = window.ideInstances[newIndex];
+    window.activeTargetId = newInst.target_id;
+    
+    // Update Dropdown
+    document.getElementById('instance-select').value = window.activeTargetId;
+    updateStreamOverlay();
+
+    // Trigger backend switch
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const { timestamp, signature } = await signPayload(window.activeTargetId);
+    ws.send(JSON.stringify({
+        type: 'switch_instance',
+        data: { target_id: window.activeTargetId, timestamp, signature }
+    }));
+}
+
+// ── Commands ──────────────────────────────────────────────────────
+async function handlePhotoUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+        alert("The server connection was lost. Please refresh the page to reconnect.");
+        return;
+    }
+
+    // Create an image to draw to canvas for downscaling
+    const img = new Image();
+    img.onload = async () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Downscale to max 1024px to save bandwidth
+        const MAX_DIM = 1024;
+        let w = img.width;
+        let h = img.height;
+        if (w > MAX_DIM || h > MAX_DIM) {
+            const ratio = Math.min(MAX_DIM / w, MAX_DIM / h);
+            w *= ratio;
+            h *= ratio;
+        }
+        
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        
+        // Export to JPEG base64 data url
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8); // 80% quality
+        
+        // Clear input to allow re-uploading same file
+        e.target.value = '';
+        
+        // Notify user
+        addChatMsg('user', "Uploading photo to IDE...", 'System');
+        
+        // Due to size, sign the length + type
+        const payload = `image_${dataUrl.length}`;
+        const { timestamp, signature } = await signPayload(payload);
+        
+        ws.send(JSON.stringify({
+            type: 'insert_image',
+            data: { base64: dataUrl, timestamp, signature }
+        }));
+    };
+    img.src = URL.createObjectURL(file);
+}
+
+// ── Immersive Mode (Screencast + Mission Control) ───────────────────────
+let immersiveActive = false;
+
+async function toggleImmersive() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    try {
+        immersiveActive = !immersiveActive;
+        const payload = `set_screencast_${immersiveActive}`;
+        const { timestamp, signature } = await signPayload(payload);
+        
+        ws.send(JSON.stringify({
+            type: 'set_screencast_state',
+            data: { timestamp, signature, active: immersiveActive }
+        }));
+        
+        const btn = document.getElementById('immersive-toggle');
+        if (immersiveActive) {
+            btn.classList.add('active');
+            btn.textContent = 'ONLINE';
+            
+            if (!MC.enabled) {
+                MC.enabled = true;
+                preloadClips();
+                playClip('connected', true);
+                roboShow();
+                // Deep Path (Vision) timer
+                MC.deepTimer = setInterval(requestDeepSummary, 15000);
+                MC.pollTimer = setInterval(mcPollSnapshot, 8000);
+            }
+        } else {
+            // Visually reset the viewport and button 
+            resetStreamState();
+            
+            if (MC.enabled) {
+                MC.enabled = false;
+                if (MC.deepTimer) clearInterval(MC.deepTimer);
+                if (MC.pollTimer) clearInterval(MC.pollTimer);
+                roboHide();
+            }
+        }
+    } catch(e) {
+        immersiveActive = !immersiveActive;
+    }
+}
+
+async function sendPrompt() {
+    const input = document.getElementById('prompt-input');
+    const text = input.value.trim();
+    if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    addChatMsg('user', text, 'You');
+    input.value = '';
+    autoGrow(input);
+    document.getElementById('send-btn').disabled = true;
+
+    const { timestamp, signature } = await signPayload(text);
+    ws.send(JSON.stringify({
+        type: 'submit_prompt',
+        data: { text, timestamp, signature }
+    }));
+}
+
+async function sendAction(action) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+    const { timestamp, signature } = await signPayload(action);
+    ws.send(JSON.stringify({
+        type: 'click_action',
+        data: { action, timestamp, signature }
+    }));
+}
+
+function resetStreamState() {
+    immersiveActive = false;
+    const container = document.getElementById('stream-container');
+    const btn = document.getElementById('immersive-toggle');
+    const img = document.getElementById('screencast-img');
+    const placeholder = document.getElementById('stream-placeholder');
+    const overlay = document.getElementById('stream-overlay');
+    
+    if (btn) {
+        btn.classList.remove('active');
+        btn.textContent = '🛸 INIT';
+    }
+    if (img) { img.src = ''; img.style.display = 'none'; }
+    if (placeholder) placeholder.style.display = 'block';
+    if (overlay) overlay.style.display = 'none';
+}
+
+// ── Touch-to-Cursor on Screencast Image ──────────────────────────
+(function initTouchHandlers() {
+    const img = document.getElementById('screencast-img');
+    if (!img) return;
+
+    function getRelativeCoords(e) {
+        const rect = img.getBoundingClientRect();
+        return {
+            x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)).toFixed(4),
+            y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)).toFixed(4)
+        };
+    }
+
+    async function sendTouch(x, y, action) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        const payload = `touch_${action}_${x}_${y}`;
+        const { timestamp, signature } = await signPayload(payload);
+        ws.send(JSON.stringify({
+            type: 'touch_input',
+            data: { x, y, action, timestamp, signature }
+        }));
+    }
+
+    // Show brief visual feedback at touch point
+    function showTouchDot(e) {
+        const dot = document.createElement('div');
+        dot.style.cssText = `position:fixed;left:${e.clientX-6}px;top:${e.clientY-6}px;width:12px;height:12px;border-radius:50%;background:rgba(255,71,87,0.8);pointer-events:none;z-index:9999;transition:opacity 0.3s;`;
+        document.body.appendChild(dot);
+        setTimeout(() => { dot.style.opacity = '0'; }, 100);
+        setTimeout(() => dot.remove(), 400);
+    }
+
+    let isPointerDown = false;
+    let lastMoveTime = 0;
+
+    // Pointer events handle both Mouse and Touch unified
+    img.addEventListener('pointerdown', (e) => {
+        // Only left click or touch
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        
+        e.preventDefault();
+        img.setPointerCapture(e.pointerId);
+        isPointerDown = true;
+        
+        showTouchDot(e);
+        const { x, y } = getRelativeCoords(e);
+        sendTouch(x, y, 'down');
+    });
+
+    img.addEventListener('pointermove', (e) => {
+        if (!isPointerDown) return;
+        e.preventDefault();
+        
+        // Throttle to ~20 FPS (50ms) to prevent WS/Crypto DDoS
+        const now = Date.now();
+        if (now - lastMoveTime < 50) return;
+        lastMoveTime = now;
+        
+        const { x, y } = getRelativeCoords(e);
+        sendTouch(x, y, 'move');
+    });
+
+    function handlePointerUp(e) {
+        if (!isPointerDown) return;
+        e.preventDefault();
+        isPointerDown = false;
+        if (img.hasPointerCapture(e.pointerId)) {
+            img.releasePointerCapture(e.pointerId);
+        }
+        
+        const { x, y } = getRelativeCoords(e);
+        sendTouch(x, y, 'up');
+    }
+
+    img.addEventListener('pointerup', handlePointerUp);
+    img.addEventListener('pointercancel', handlePointerUp);
+})();
+
+// Instance switching (dropdown)
+document.getElementById('instance-select')?.addEventListener('change', async (e) => {
+    const targetId = e.target.value;
+    if (!targetId || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    // Keep frontend state in sync
+    window.activeTargetId = targetId;
+    updateStreamOverlay();
+
+    const { timestamp, signature } = await signPayload(targetId);
+    ws.send(JSON.stringify({
+        type: 'switch_instance',
+        data: { target_id: targetId, timestamp, signature }
+    }));
+});
+
+// ── Textarea Auto-grow ────────────────────────────────────────────
+function autoGrow(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    document.getElementById('send-btn').disabled = el.value.trim().length === 0;
+}
+
+// Enable send on Enter (no shift)
+document.getElementById('prompt-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendPrompt();
+    }
+});
+
+// ── Voice Dictation (Web Speech API) ──────────────────────────────
+let recognition = null;
+let isRecording = false;
+
+function toggleMic() {
+    const btn = document.getElementById('mic-btn');
+
+    if (isRecording) {
+        recognition?.stop();
+        isRecording = false;
+        btn.classList.remove('recording');
+        return;
+    }
+
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        addChatMsg('agent', '⚠️ Speech recognition requires HTTPS and is not available on this connection.', 'System');
+        return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (event) => {
+        const input = document.getElementById('prompt-input');
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+        }
+        input.value = transcript;
+        autoGrow(input);
+    };
+
+    recognition.onerror = (event) => {
+        console.error('Speech error:', event.error);
+        isRecording = false;
+        btn.classList.remove('recording');
+    };
+
+    recognition.onend = () => {
+        isRecording = false;
+        btn.classList.remove('recording');
+    };
+
+    recognition.start();
+    isRecording = true;
+    btn.classList.add('recording');
+}
+
+// ── Mission Control: AI Narration Engine ──────────────────────────
+const MC = {
+    enabled: false,
+    audioUnlocked: false,
+    currentState: 'IDLE',
+    lastAudioTime: 0,
+    refractoryMs: 3000,
+    tokenBuffer: '',
+    tokenBufferTimer: null,
+    deepTimer: null,
+    stateLockUntil: 0,
+    clips: {},
+    currentAudio: null,
+    tapAudio: null,
+
+    PRIORITIES: {
+        connected: 10, disconnected: 10,
+        tests_passed: 8, tests_failed: 8, build_success: 8, build_error: 8,
+        task_complete: 8, error_detected: 7,
+        tests_running: 5, thinking: 3, coding: 3, editing: 3,
+        researching: 3, planning: 3, idle: 1
+    },
+
+    STATES: [
+        { id: 'TESTS_PASSED',  clip: 'tests_passed',  patterns: [/all tests? passed/i, /\b0 fail/i, /tests?: \d+ passed/i, /✓.*pass/i] },
+        { id: 'TESTS_FAILED',   clip: 'tests_failed',   patterns: [/\d+ fail/i, /FAIL/g, /tests? failed/i, /✗/g] },
+        { id: 'BUILD_SUCCESS',  clip: 'build_success',  patterns: [/build succeeded/i, /compiled successfully/i, /Finished.*target/i] },
+        { id: 'BUILD_ERROR',    clip: 'build_error',    patterns: [/build failed/i, /error\[E/i, /ELIFECYCLE/i, /compilation error/i] },
+        { id: 'TESTS_RUNNING',  clip: 'tests_running',  patterns: [/running tests/i, /npm test/i, /cargo test/i, /test suite/i] },
+        { id: 'ERROR_DETECTED', clip: 'error_detected', patterns: [/Error:/i, /panic!/i, /Traceback/i, /exception/i, /terminated due to error/i, /try again/i] },
+        { id: 'TASK_COMPLETE',  clip: 'task_complete',  patterns: [/Waiting\.\.\./i] },
+        { id: 'AWAITING_USER',  clip: 'task_complete',  patterns: [/Action Required/i, /waiting for user approval/i, /please approve/i] },
+        { id: 'THINKING',       clip: 'thinking',       patterns: [/Generating/i, /Thinking/i] },
+        { id: 'RESEARCHING',    clip: 'researching',    patterns: [/searching/i, /fetching/i, /https?:\/\//i, /browsing/i] },
+        { id: 'PLANNING',       clip: 'planning',       patterns: [/implementation plan/i, /proposed changes/i, /step \d/i] },
+        { id: 'CODING',         clip: 'coding',         patterns: [/\bfunction\b/i, /\bconst\b/i, /\bimport\b/i, /\bdef\b/i, /\bfn\b/i, /\bpub\b/i] },
+        { id: 'EDITING',        clip: 'editing',         patterns: [/\+\+\+/g, /---/g, /@@.*@@/g, /diff --/i] },
+    ],
+};
+
+function toggleMissionControl() {
+    MC.enabled = !MC.enabled;
+    const btn = document.getElementById('mc-btn');
+    btn.classList.toggle('mc-active', MC.enabled);
+    btn.textContent = MC.enabled ? '🎙️ MC ●' : '🎙️ MC';
+
+    if (MC.enabled) {
+        unlockAudio();
+        preloadClips();
+        playClip('connected');
+        roboShow();
+        // Deep Path (Vision) timer
+        MC.deepTimer = setInterval(requestDeepSummary, 15000);
+        MC.pollTimer = setInterval(mcPollSnapshot, 8000);
+        addChatMsg('agent', '🎙️ Mission Control activated', 'System');
+    } else {
+        if (MC.deepTimer) clearInterval(MC.deepTimer);
+        if (MC.pollTimer) clearInterval(MC.pollTimer);
+        MC.currentState = 'IDLE';
+        roboHide();
+        addChatMsg('agent', '🎙️ Mission Control deactivated', 'System');
+    }
+}
+
+// Poll IDE snapshot and feed to classifier (fallback for when MutationObserver fails)
+let mcLastSnapshotText = '';
+async function mcPollSnapshot() {
+    if (!MC.enabled || !ws || ws.readyState !== WebSocket.OPEN || !keyPair) return;
+    
+    // Battery & CPU Optimization: Only poll heavy HTML snapshots if the agent is actively working
+    if (MC.currentState === 'IDLE' || MC.currentState === 'TASK_COMPLETE' || MC.currentState === 'AWAITING_USER') {
+        return;
+    }
+
+    try {
+        MC._polling = true;
+        setTimeout(() => { MC._polling = false; }, 2000);
+
+        const { timestamp, signature } = await signPayload('get_snapshot');
+        ws.send(JSON.stringify({
+            type: 'get_snapshot',
+            data: { timestamp, signature }
+        }));
+    } catch (e) {
+        MC._polling = false;
+    }
+}
+
+let pendingGesturedClip = null;
+
+function unlockAudio() {
+    if (MC.audioUnlocked) return;
+    // iOS requires user gesture to unlock AudioContext
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+    MC.audioUnlocked = true;
+
+    // If a clip tried to play before the user gestured (like the auto-start "connected" clip)
+    // we play it retroactively inline with this physical touch event!
+    if (pendingGesturedClip) {
+        const clipToPlay = pendingGesturedClip;
+        pendingGesturedClip = null;
+        playClip(clipToPlay, false); // false = MUST show visual bubble now since we suppressed it initially!
+    }
+}
+
+// Complete reliance on physical interactions for sandbox breakout
+function grantAudioAccess() { unlockAudio(); }
+document.addEventListener('touchstart', grantAudioAccess, { once: true });
+document.addEventListener('click', grantAudioAccess, { once: true });
+
+function preloadClips() {
+    const clipIds = ['connected','disconnected','thinking','coding','editing',
+        'tests_running','tests_passed','tests_failed','build_success','build_error',
+        'researching','planning','task_complete','idle','error_detected',
+        'greet_hey','greet_beep','greet_here','greet_roger','greet_ready'];
+    clipIds.forEach(id => {
+        if (!MC.clips[id]) {
+            const audio = new Audio(`/audio/${id}.mp3`);
+            audio.preload = 'auto';
+            audio.volume = 0.7;
+            MC.clips[id] = audio;
+        }
+    });
+}
+
+function playClip(clipId, skipVisual = false, customText = null) {
+    if (!MC.enabled) return;
+    
+    if (!MC.audioUnlocked) {
+        console.log(`[MC] 🔇 playClip(${clipId}) queued for next gesture permission`);
+        pendingGesturedClip = clipId;
+        if (!skipVisual) {
+            if (customText) roboSpeakText(customText);
+            else roboSpeak(clipId);
+        }
+        return;
+    }
+    
+    const now = Date.now();
+    const priority = MC.PRIORITIES[clipId] || 1;
+    const elapsed = now - MC.lastAudioTime;
+
+    // Refractory period: only high-priority (>=7) can interrupt
+    if (elapsed < MC.refractoryMs && priority < 7) {
+        console.log(`[MC] 🔇 playClip(${clipId}) refractory — elapsed=${elapsed}ms, priority=${priority}`);
+        if (!skipVisual) {
+            if (customText) roboSpeakText(customText);
+            else roboSpeak(clipId);
+        }
+        return;
+    }
+
+    const audio = MC.clips[clipId];
+    if (audio) {
+        console.log(`[MC] 🔊 playClip(${clipId}) PLAYING`);
+        
+        // Stop any currently playing audio so they don't overlap
+        if (MC.currentAudio) {
+            MC.currentAudio.pause();
+        }
+        
+        audio.currentTime = 0;
+        
+        // Sync: show visual delayed to match audio output delay
+        if (!skipVisual) {
+            let visualShown = false;
+            const showVisual = () => {
+                if (!visualShown) { 
+                    visualShown = true; 
+                    if (customText) roboSpeakText(customText, clipId);
+                    else roboSpeak(clipId); 
+                }
+            };
+            // Delay visual 1000ms after audio playback initiates to perfectly sync
+            audio.play().then(() => {
+                setTimeout(showVisual, 1000);
+            }).catch((e) => {
+                console.log(`[MC] 🔇 play error: ${e}`);
+                showVisual(); // Still show visual even if audio fails
+            });
+            setTimeout(showVisual, 2500); // Wait up to 2.5 seconds for audio before forcing visual
+        } else {
+            audio.play().catch((e) => console.log(`[MC] 🔇 play error: ${e}`));
+        }
+        
+        MC.currentAudio = audio;
+        MC.lastAudioTime = now;
+    } else {
+        console.log(`[MC] 🔇 playClip(${clipId}) — no audio loaded for this clip`);
+        if (!skipVisual) {
+            if (customText) roboSpeakText(customText);
+            else roboSpeak(clipId);
+        }
+    }
+}
+
+// Feed tokens to the state classifier
+function mcFeedTokens(rawText) {
+    if (!MC.enabled) return;
+
+    let plainText = rawText;
+    try {
+        const parsed = JSON.parse(rawText);
+        if (Array.isArray(parsed)) {
+            plainText = parsed.map(m => m.text || '').join(' ');
+        }
+    } catch (e) {
+        // Not JSON — use as-is
+    }
+
+    MC.tokenBuffer += plainText;
+    console.log(`[MC] 📝 feed: ${plainText.length} chars, buffer=${MC.tokenBuffer.length}, state=${MC.currentState}`);
+
+    if (MC.tokenBufferTimer) clearTimeout(MC.tokenBufferTimer);
+    MC.tokenBufferTimer = setTimeout(() => {
+        mcClassify(MC.tokenBuffer);
+        if (MC.tokenBuffer.length > 2000) {
+            MC.tokenBuffer = MC.tokenBuffer.slice(-2000);
+        }
+    }, 500);
+}
+
+function mcClassify(text) {
+    // Expand lookback window because implementation plans can be long,
+    // and "Review Required" might fall outside the last 500 chars.
+    const recent = text.slice(-1500);
+    console.log(`[MC] 🧠 classify: ${recent.length} chars, current=${MC.currentState}, sample="${recent.slice(0, 80)}..."`);
+
+    let matchFound = false;
+    for (const state of MC.STATES) {
+        for (const pattern of state.patterns) {
+            if (pattern.test(recent)) {
+                // Prevent Fast Path (regex) from overwriting Deep Path (Vision)
+                // intelligence unless it's a high-priority interrupt (e.g. error, test fail)
+                const priority = MC.PRIORITIES[state.clip] || 1;
+                if (Date.now() < MC.stateLockUntil && priority < 7) {
+                    continue;
+                }
+
+                if (MC.currentState !== state.id) {
+                    console.log(`[MC] 🧠 Fast Path → ${state.id} (matched ${pattern})`);
+                    MC.currentState = state.id;
+                    playClip(state.clip);
+                    updateMcBadge(state.id);
+                }
+                matchFound = true;
+                break;
+            }
+        }
+        if (matchFound) break;
+    }
+
+    // Agent Recovery Subsystem: Automatically trigger the CDP specific action 'retry' if the 
+    // IDE is trapped in a crash loop or disconnected model state.
+    if (MC.currentState === 'ERROR_DETECTED' && recent.match(/terminated due to error|try again/i)) {
+        const now = Date.now();
+        if (!MC.lastRetryTime || now - MC.lastRetryTime > 30000) {
+            console.log('[MC] 🤖 Backend error detected in snapshot. Initiating auto-recovery sequence.');
+            MC.lastRetryTime = now;
+            sendAction('retry');
+        }
+    }
+
+    if (!matchFound) {
+        // No fallback — only trigger states on explicit pattern matches.
+        // The idle timer will handle "no activity" after 15s.
+        console.log(`[MC] 🧠 no match, staying ${MC.currentState}`);
+    }
+
+    if (ws && ws.readyState === WebSocket.OPEN) {
+        signPayload('debug_log').then(({timestamp, signature}) => {
+            ws.send(JSON.stringify({
+                type: 'debug_log_state',
+                data: { snapshot_text: text, evaluation: MC.currentState, timestamp, signature }
+            }));
+        }).catch(e => console.debug('Debug log sign failed', e));
+    }
+}
+
+// Detect idle: called when no tokens for >15s
+let mcIdleTimer = null;
+function mcResetIdleTimer() {
+    if (mcIdleTimer) clearTimeout(mcIdleTimer);
+    mcIdleTimer = setTimeout(() => {
+        if (!MC.enabled) return;
+        
+        // If we were already in a success/error/waiting state, do nothing
+        if (MC.currentState === 'TASK_COMPLETE' || MC.currentState === 'ERROR_DETECTED' || MC.currentState === 'AWAITING_USER') return;
+
+        // If the agent was actively doing work and has now stalled for 15s without tokens it has finished
+        const activeStates = ['THINKING', 'CODING', 'EDITING', 'RESEARCHING', 'PLANNING', 'TESTS_RUNNING'];
+        if (activeStates.includes(MC.currentState)) {
+            console.log(`[MC] 🧠 Activity timeout reached while in ${MC.currentState} -> Assuming TASK_COMPLETE`);
+            MC.currentState = 'TASK_COMPLETE';
+            playClip('task_complete');
+            updateMcBadge('TASK_COMPLETE');
+            return;
+        }
+
+        if (MC.currentState !== 'IDLE') {
+            MC.currentState = 'IDLE';
+            playClip('idle');
+            updateMcBadge('IDLE');
+        }
+    }, 15000);
+}
+
+function updateMcBadge(stateId) {
+    let badge = document.getElementById('mc-state-badge');
+    if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'mc-state-badge';
+        badge.className = 'mc-state-badge';
+        badge.innerHTML = '<span class="mc-dot"></span><span class="mc-label"></span>';
+        const feed = document.getElementById('chat-feed');
+        feed.parentNode.insertBefore(badge, feed);
+    }
+    const labels = {
+        IDLE: '⏸ Idle', THINKING: '🧠 Thinking', CODING: '💻 Coding',
+        EDITING: '✏️ Editing', TESTS_RUNNING: '🧪 Testing', TESTS_PASSED: '✅ Tests Passed',
+        TESTS_FAILED: '❌ Tests Failed', BUILD_SUCCESS: '🏗️ Build OK',
+        BUILD_ERROR: '🔴 Build Error', RESEARCHING: '🔍 Research',
+        PLANNING: '📋 Planning', TASK_COMPLETE: '🎯 Complete',
+        ERROR_DETECTED: '⚠️ Error', AWAITING_USER: '⏳ Action Required'
+    };
+    badge.querySelector('.mc-label').textContent = labels[stateId] || stateId;
+    
+    // Flashing effect for action required states
+    if (stateId === 'AWAITING_USER' || stateId === 'ERROR_DETECTED') {
+        badge.style.animation = 'pulse 1.5s infinite';
+    } else {
+        badge.style.animation = 'none';
+    }
+    
+    badge.style.display = MC.enabled ? 'inline-flex' : 'none';
+}
+
+
+// ── Deep Path: Gemma 4 vision summary (every 15s) ────────────────
+let _deepSummaryInFlight = false;
+let _lastDeepSummary = '';
+async function requestDeepSummary() {
+    if (!MC.enabled || _deepSummaryInFlight) return;
+    _deepSummaryInFlight = true;
+    try {
+        // 1. Capture screenshot via WebSocket
+        let screenshotBase64 = '';
+        if (ws && ws.readyState === WebSocket.OPEN && keyPair) {
+            screenshotBase64 = await new Promise((resolve) => {
+                const handler = (event) => {
+                    try {
+                        const msg = JSON.parse(event.data);
+                        if (msg.type === 'screenshot') {
+                            ws.removeEventListener('message', handler);
+                            resolve(msg.data?.base64 || '');
+                        }
+                    } catch (_) {}
+                };
+                ws.addEventListener('message', handler);
+                // Timeout: if no screenshot in 5s, give up
+                setTimeout(() => { ws.removeEventListener('message', handler); resolve(''); }, 5000);
+                signPayload('take_screenshot').then(({timestamp, signature}) => {
+                    ws.send(JSON.stringify({ type: 'take_screenshot', data: { timestamp, signature } }));
+                }).catch(() => resolve(''));
+            });
+        }
+
+        if (!screenshotBase64) {
+            _deepSummaryInFlight = false;
+            return; // No screenshot = skip this cycle silently
+        }
+
+        // 1b. Downscale screenshot for faster vision inference (2880x1800 → 800xAuto)
+        try {
+            const img = new Image();
+            const resized = await new Promise((resolve) => {
+                img.onload = () => {
+                    const maxW = 800;
+                    const scale = Math.min(maxW / img.width, 1);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    // Export as JPEG quality 60 — keeps detail readable, much smaller
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+                    resolve(dataUrl.split(',')[1] || '');
+                };
+                img.onerror = () => resolve(screenshotBase64);
+                img.src = 'data:image/jpeg;base64,' + screenshotBase64;
+            });
+            if (resized) screenshotBase64 = resized;
+        } catch (_) { /* keep original if resize fails */ }
+
+        // 2. Send to deep summarize via authenticated WebSocket
+        const tokensToSend = MC.tokenBuffer.slice(-2000);
+        const { timestamp, signature } = await signPayload('summarize_deep');
+        ws.send(JSON.stringify({
+            type: 'summarize_deep',
+            data: {
+                tokens: tokensToSend,
+                screenshot: screenshotBase64,
+                timestamp,
+                signature
+            }
+        }));
+    } catch (e) {
+        console.debug('[MC] Deep path failed:', e);
+    } finally {
+        _deepSummaryInFlight = false;
+    }
+}
+
+function addSummaryCard(summary, source) {
+    const feed = document.getElementById('chat-feed');
+    const card = document.createElement('div');
+    card.className = 'summary-card';
+    card.innerHTML = `
+        <div class="summary-header">📝 Mission Control Summary</div>
+        <div class="summary-body">${escapeHtml(summary)}</div>
+        <div class="summary-source">${source || 'heuristic'}</div>
+    `;
+    feed.appendChild(card);
+    feed.scrollTop = feed.scrollHeight;
+}
+
+/// Show a long-form summary text in the robot's speech bubble (replaces short phrases)
+function roboSpeakText(text, clipId) {
+    const speech = document.getElementById('robo-speech');
+    const mouth = document.getElementById('robo-mouth');
+    const body = document.getElementById('robo-body');
+
+    speech.textContent = text;
+    speech.classList.add('visible');
+    mouth.classList.add('talking');
+
+    if (clipId) {
+        body.classList.remove('mood-happy', 'mood-sad', 'mood-thinking');
+        const mood = ROBO_MOOD_MAP[clipId];
+        if (mood) body.classList.add(mood);
+    }
+
+    if (roboSpeechTimer) clearTimeout(roboSpeechTimer);
+    // Longer display for rich summaries (6s instead of 3s)
+    roboSpeechTimer = setTimeout(() => {
+        mouth.classList.remove('talking');
+        speech.classList.remove('visible');
+    }, 6000);
+}
+
+// ── Tamagotchi Robot Controller ───────────────────────────────────
+
+const ROBO_SPEECH_MAP = {
+    'connected': 'Online!',
+    'disconnected': 'Lost signal...',
+    'thinking': 'Hmm...',
+    'coding': 'Coding!',
+    'editing': 'Editing...',
+    'tests_running': 'Testing...',
+    'tests_passed': 'All green!',
+    'tests_failed': 'Uh oh...',
+    'build_success': 'Ship it!',
+    'build_error': 'Build broke',
+    'researching': 'Looking...',
+    'planning': 'Planning...',
+    'task_complete': 'Done!',
+    'idle': 'Zzz...',
+    'error_detected': 'Oops!',
+};
+
+const ROBO_MOOD_MAP = {
+    'tests_passed': 'mood-happy', 'build_success': 'mood-happy', 'task_complete': 'mood-happy', 'connected': 'mood-happy',
+    'tests_failed': 'mood-sad', 'build_error': 'mood-sad', 'error_detected': 'mood-sad', 'disconnected': 'mood-sad',
+    'thinking': 'mood-thinking', 'planning': 'mood-thinking', 'researching': 'mood-thinking',
+};
+
+let roboSpeechTimer = null;
+
+function roboShow() {
+    document.getElementById('robo').classList.add('visible');
+}
+
+function roboHide() {
+    document.getElementById('robo').classList.remove('visible');
+}
+
+function roboSpeak(clipId) {
+    const speech = document.getElementById('robo-speech');
+    const body = document.getElementById('robo-body');
+    const mouth = document.getElementById('robo-mouth');
+
+    // Set speech bubble text
+    const text = ROBO_SPEECH_MAP[clipId] || clipId;
+    speech.textContent = text;
+    speech.classList.add('visible');
+
+    // Set mood
+    body.classList.remove('mood-happy', 'mood-sad', 'mood-thinking');
+    const mood = ROBO_MOOD_MAP[clipId];
+    if (mood) body.classList.add(mood);
+
+    // Animate mouth while audio plays
+    mouth.classList.add('talking');
+
+    // Clear any previous timer
+    if (roboSpeechTimer) clearTimeout(roboSpeechTimer);
+
+    // Stop talking + hide speech bubble after clip duration (~2-3s)
+    roboSpeechTimer = setTimeout(() => {
+        mouth.classList.remove('talking');
+        speech.classList.remove('visible');
+    }, 3000);
+}
+
+function roboTap() {
+    if (!MC.enabled || !MC.audioUnlocked) return;
+
+    // Fun tap reaction — little bounce
+    const body = document.getElementById('robo-body');
+    body.style.transform = 'scale(1.15)';
+    setTimeout(() => body.style.transform = '', 200);
+
+    // Random greeting with matching audio
+    const greetings = [
+        { text: 'Hey!', clip: 'greet_hey' },
+        { text: 'Beep boop!', clip: 'greet_beep' },
+        { text: 'I\'m here!', clip: 'greet_here' },
+        { text: 'Roger!', clip: 'greet_roger' },
+        { text: 'Standing by!', clip: 'greet_ready' },
+    ];
+    const pick = greetings[Math.floor(Math.random() * greetings.length)];
+
+    // Show speech bubble
+    const speech = document.getElementById('robo-speech');
+    speech.textContent = pick.text;
+    speech.classList.add('visible');
+
+    // Play greeting audio + lip-sync using a single persistent element for iOS Safari
+    const mouth = document.getElementById('robo-mouth');
+    mouth.classList.add('talking');
+    
+    if (!MC.tapAudio) {
+        MC.tapAudio = new Audio();
+        MC.tapAudio.volume = 0.7;
+    }
+    
+    if (MC.currentAudio) {
+        MC.currentAudio.pause();
+    }
+    
+    MC.tapAudio.src = `/audio/${pick.clip}.mp3`;
+    MC.tapAudio.play().catch(e => console.log(`[MC] Tap audio error`, e));
+    MC.currentAudio = MC.tapAudio;
+    MC.lastAudioTime = Date.now();
+
+    if (roboSpeechTimer) clearTimeout(roboSpeechTimer);
+    roboSpeechTimer = setTimeout(() => {
+        speech.classList.remove('visible');
+        mouth.classList.remove('talking');
+    }, 2500);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', initCrypto);
+</script>
+</body>
+</html>
